@@ -1,0 +1,133 @@
+openapi: 3.0.1
+info:
+  title: Santillana Connect Authentication
+  description: Flujos de autenticación vía OpenID Connect
+  version: 1.0.0
+
+servers:
+  - url: https://identity.santillanaconnect.com
+
+paths:
+  /connect/token:
+    post:
+      summary: Obtener token de acceso
+      description: Endpoint para obtener access_token vía client_credentials o authorization_code
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                grant_type:
+                  type: string
+                  enum: [client_credentials, authorization_code]
+                client_id:
+                  type: string
+                client_secret:
+                  type: string
+                code:
+                  type: string
+                  description: Solo para authorization_code
+                redirect_uri:
+                  type: string
+                  description: Solo para authorization_code
+                code_verifier:
+                  type: string
+                  description: Solo para authorization_code + PKCE
+                scope:
+                  type: string
+                  description: Scopes separados por espacio
+              required:
+                - grant_type
+                - client_id
+      responses:
+        '200':
+          description: Token generado exitosamente
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  access_token:
+                    type: string
+                  token_type:
+                    type: string
+                  expires_in:
+                    type: integer
+                  id_token:
+                    type: string
+        '400':
+          description: Error en la solicitud
+
+  /connect/authorize:
+    get:
+      summary: Redirigir al login (authorization_code)
+      description: Redirige al usuario para autenticación interactiva
+      parameters:
+        - name: client_id
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: response_type
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [code]
+        - name: redirect_uri
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: scope
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: code_challenge
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: code_challenge_method
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [S256]
+      responses:
+        '302':
+          description: Redirección al login
+
+  /connect/userinfo:
+    get:
+      summary: Obtener información del usuario
+      description: Devuelve claims del usuario autenticado
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Información del usuario
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sub:
+                    type: string
+                  name:
+                    type: string
+                  email:
+                    type: string
+                  external_id:
+                    type: string
+        '401':
+          description: Token inválido o expirado
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
